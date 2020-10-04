@@ -41,7 +41,7 @@
   #+linuxppc-target
   (require "PPC-LINUX-SYSCALLS")
   #+linuxx8664-target
-  (require "X8664-LINUX-SYSCALLS")
+  nil;;(require "X8664-LINUX-SYSCALLS")
   #+darwinppc-target
   (require "DARWINPPC-SYSCALLS")
   #+darwinx8664-target
