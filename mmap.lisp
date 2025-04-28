@@ -1,31 +1,7 @@
 ;;;   -*- Mode: LISP; Package: MMAP; BASE: 10; Syntax: ANSI-Common-Lisp; -*-
 ;;
-;; Copyright (c) 2014, Paul Meurer, Uni Research AS; University of Bergen
-;; http://www.computing.uni.no/units/clu
-;; http://clarino.uib.no
-;; All rights reserved.
-;; 
-;; Redistribution and use in source and binary forms, with or without
-;; modification, are permitted provided that the following conditions are met:
-;;     * Redistributions of source code must retain the above copyright
-;;       notice, this list of conditions and the following disclaimer.
-;;     * Redistributions in binary form must reproduce the above copyright
-;;       notice, this list of conditions and the following disclaimer in the
-;;       documentation and/or other materials provided with the distribution.
-;;     * Neither the name of Uni Research AS or University of Bergen nor the
-;;       names of its contributors may be used to endorse or promote products
-;;       derived from this software without specific prior written permission.
-;; 
-;; THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-;; ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-;; WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-;; DISCLAIMED. IN NO EVENT SHALL UNI RESEARCH AS OR THE UNIVERSITY OF BERGEN BE LIABLE
-;; FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-;; (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-;; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-;; ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-;; (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-;; SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+;; Copyright (c) 2014, Paul Meurer, University of Bergen
+;; https://clarino.uib.no
 
 (in-package :mmap)
 
@@ -137,40 +113,6 @@
 	   (when ,addr (bytemap::posix-munmap ,addr ,len))
 	   (when ,fd (close ,file-stream)))))))
 
-#+test
-(with-mmapped-file (array-mmap "projects:iness;lfg-search;new;data;nob-sofie;2011-11-14;child-edge.vert-ary.newest" array-size :byte-size 32 :writep t)
-  (debug array-size)(force-output) ;; 771
-  (with-mmapped-file (text-mmap "projects:iness;lfg-search;new;data;nob-sofie;2011-11-14;child-edge.vert.newest" text-size :byte-size 16)
-    (debug text-size)(force-output) ;; 1499
-    #+test
-    (sary::sary-multikey-qsort array-mmap text-mmap 0 array-size 0 text-size)))
-
-
-#+test
-(defparameter *mmap* (mmap-file "lisp:projects;korpuskel;data;elev;index.txt" 64))
-
-#+test
-(loop for i below 10
-     do (print (mmap-ref *mmap* i)))
-
-#+test
-(print (mmap-ref *mmap* 1))
-
-#+test
-(print (mmap-ref8 *mmap* 1))
-#+test
-(print (mmap-ref16 *mmap* 5))
-
-#+test
-(print (mmap-ref32 *mmap* 1))
-#+test
-(print (mmap-ref64 *mmap* 2))
-
-#+test
-(loop for i below 100
-     do (print (code-char (mmap-ref8 *mmap* i))))
-
-
 #+sbcl
 (defun mmap-ref8 (mmap i)
   (sb-sys::sap-ref-8 (mmap-vector-address mmap) i))
@@ -196,10 +138,6 @@
 (defun mmap-ref32a (mmap i)
   (sb-sys::sap-ref-32 mmap (ash i 2)))
 
-#+ccl-duplicate
-(defmacro set-mmap-ref32a (val mmap i)
-  `(setf (sb-sys::sap-ref-32 ,mmap (ash ,i 2)) ,val))
-
 #+allegro
 (defmacro set-mmap-ref32a (val mmap i)
   `(setf (sys::memref-int ,mmap
@@ -224,37 +162,11 @@
     (32 (mmap-ref32 mmap i))
     (64 (mmap-ref64 mmap i))))
 
-#+test
-(defparameter *mmap* (mmap-file "lisp:projects;korpuskel;data;avis-old;index.txt" 8))
-
-#+test
-(time
- (let (#+allegro
-       (size (with-open-file (file-stream "lisp:projects;korpuskel;data;avis-old;index.txt")
-	       (file-length file-stream)))
-       #+allegro
-       (addr (mmap-vector-address *mmap*)))
-   (loop for i below 10000000 do
-	#+old
-	(mmap-ref *mmap* i)
-	(sys::memref-int addr 0 i :unsigned-byte))))
-
 #+allegro
 (ff:def-foreign-type
     mmap
     (:struct
      (vector (:array :unsigned-char))))
-
-#+allegroxxx
-(defun mmap-ref (mmap i)
-  (sys::memref-int (mmap-vector-address mmap)
-		   0
-		   (* i (mmap-vector-delta mmap))
-		   (mmap-vector-type mmap)))
-
-
-
-
 
 #+allegro
 (defun mmap-ref64 (mmap i)
@@ -305,11 +217,6 @@
 		   i
 		   :unsigned-byte))
 
-#+test
-(loop for i below 100
-     do (print (code-char (mmap-ref *mmap* i))))
-
-
 #+ccl
 (defun mmap-ref8 (mmap i)
   (%get-unsigned-byte (mmap-vector-address mmap) i))
@@ -336,10 +243,6 @@
 (defmacro set-mmap-ref32a (val mmap i)
   `(setf (%get-unsigned-long ,mmap (ash ,i 2)) ,val))
 
-#+allegroxx
-(defmacro set-mmap-ref32a (val mmap i)
-  `(setf (sys::memref-int ,mmap 0 (ash ,i 2) :unsigned-long32) ,val))
-
 #+allegro
 (defun set-mmap-ref32a (val mmap i)
   (setf (sys::memref-int mmap 0 (ash i 2) :unsigned-long32) val))
@@ -359,13 +262,5 @@
 #+ccl
 (defmacro set-mmap-ref64a (val mmap i)
   `(setf (%%get-unsigned-longlong ,mmap (ash ,i 3)) ,val))
-
-#+cclxxx
-(defun mmap-ref (mmap i)
-  (ecase (mmap-vector-type mmap)
-    (8 (mmap-ref8 mmap i))
-    (16 (mmap-ref16 mmap i))
-    (32 (mmap-ref32 mmap i))
-    (64 (mmap-ref64 mmap i))))
 
 :eof
