@@ -1,31 +1,9 @@
 ;;;   -*- Mode: LISP; Package: CL-USER; BASE: 10; Syntax: ANSI-Common-Lisp; -*-
 ;;
-;; Copyright (c) 2014, Paul Meurer, Uni Research AS; University of Bergen
-;; http://www.computing.uni.no/units/clu
-;; http://clarino.uib.no
+;; Copyright (c) 2014, Paul Meurer, University of Bergen
+;; https://clarino.uib.no
 ;; All rights reserved.
 ;; 
-;; Redistribution and use in source and binary forms, with or without
-;; modification, are permitted provided that the following conditions are met:
-;;     * Redistributions of source code must retain the above copyright
-;;       notice, this list of conditions and the following disclaimer.
-;;     * Redistributions in binary form must reproduce the above copyright
-;;       notice, this list of conditions and the following disclaimer in the
-;;       documentation and/or other materials provided with the distribution.
-;;     * Neither the name of Uni Research AS or University of Bergen nor the
-;;       names of its contributors may be used to endorse or promote products
-;;       derived from this software without specific prior written permission.
-;; 
-;; THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-;; ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-;; WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-;; DISCLAIMED. IN NO EVENT SHALL UNI RESEARCH AS OR THE UNIVERSITY OF BERGEN BE LIABLE
-;; FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-;; (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-;; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-;; ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-;; (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-;; SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 (in-package :cl-user)
 
@@ -109,41 +87,6 @@
 		       ,@body))
 	   (when ,addr (#_munmap ,addr ,len #+orig ,nbytes))
 	   (when ,fd (ccl::fd-close ,fd)))))))
-
-
-#+test
-(with-mmapped-file (array-mmap "projects:iness;lfg-search;new;data;nob-sofie;2011-11-14;child-edge.vert-ary.newest" array-size :byte-size 32 :writep t)
-  (debug array-size)(force-output) ;; 771
-  (with-mmapped-file (text-mmap "projects:iness;lfg-search;new;data;nob-sofie;2011-11-14;child-edge.vert.newest" text-size :byte-size 16)
-    (debug text-size)(force-output) ;; 1499
-    #+test
-    (sary::sary-multikey-qsort array-mmap text-mmap 0 array-size 0 text-size)))
-
-;;(:ARRAY-MMAP #<A Foreign Pointer #xC9000>) 
-;;(:TEXT-MMAP #<A Foreign Pointer #xCA000>) 
-
-;; crash after loading (iness) and executing form above:
-;;(:ARRAY-MMAP #<A Foreign Pointer #x4FE000>) 
-;;(:TEXT-MMAP #<A Foreign Pointer #x4FF000>) 
-
-
-#+test
-(with-mmapped-file (mmap "projects:iness;lfg-search;new;data;nob-sofie;2011-11-14;child-edge.vert-ary.newest" size :byte-size 16 :writep nil)
-  (print size)
-  (print mmap)
-  (loop for i below 1000
-     do (print (code-char (mmap-ref8a mmap i))))
-  )
-
-#+test
-(with-mmapped-file (mmap "projects:korpuskel;data;text.vert-rw" size :byte-size 8 :writep t)
-  (print size)
-  (print mmap)
-  (loop for i below 1000
-     do (print (code-char (mmap-ref8a mmap i))))
-  (loop for i below 100
-       do (setf (%get-unsigned-byte mmap i) (char-code #\m)))
-  )
 
 #+ccl
 (defun mmap-ref8 (mmap i)
